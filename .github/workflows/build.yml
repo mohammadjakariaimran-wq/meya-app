@@ -1,0 +1,36 @@
+name: Build WebView APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: unzip -q meya-apk-repo.zip
+
+      - name: Fix Kotlin duplicate classes
+        run: |
+          sed -i "s|implementation 'androidx.appcompat:appcompat:1.7.0'|implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')\n    implementation 'androidx.appcompat:appcompat:1.7.0'|" meya-apk/app/build.gradle
+          cat meya-apk/app/build.gradle
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Build APK
+        working-directory: meya-apk
+        run: gradle assembleDebug -PappUrl="https://apk.asoltechbd.com/web/" --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MeyaParty-WebView-apk
+          path: meya-apk/app/build/outputs/apk/debug/app-debug.apk
